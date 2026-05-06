@@ -1,0 +1,12 @@
+{
+  "name": "App-Ride",
+  "short_name": "Ride",
+  "description": "Track your bike rides with GPS",
+  "start_url": "/index.html",
+  "display": "standalone",
+  "background_color": "#ffffff",
+  "theme_color": "#187a82",
+  "icons": [
+    { "src": "favicon.svg", "sizes": "any", "type": "image/svg+xml", "purpose": "any maskable" }
+  ]
+}

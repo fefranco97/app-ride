@@ -1,0 +1,26 @@
+{
+  "env": { "browser": true, "es2022": true },
+  "extends": ["eslint:recommended"],
+  "parserOptions": { "ecmaVersion": "latest", "sourceType": "script" },
+  "globals": {
+    "L": "readonly",
+    "createNewRide": "readonly",
+    "addPosition": "readonly",
+    "updateStopTime": "readonly",
+    "saveRideRecord": "readonly",
+    "getRideRecord": "readonly",
+    "deleteRideRecord": "readonly",
+    "getAllRidesRecords": "readonly",
+    "fetchLocationData": "readonly",
+    "getMaxSpeed": "readonly",
+    "getRideDurationInMinutes": "readonly",
+    "getStartDate": "readonly",
+    "getDistanceInKilometers": "readonly",
+    "createMapImage": "readonly",
+    "createRideStatsElement": "readonly"
+  },
+  "rules": {
+    "no-unused-vars": ["warn", { "argsIgnorePattern": "^_" }],
+    "no-console": "off"
+  }
+}

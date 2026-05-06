@@ -1,46 +1,66 @@
 @import url('https://cdn.jsdelivr.net/npm/bootstrap-icons@1.11.3/font/bootstrap-icons.min.css');
 :root,
 [data-bs-theme='light'] {
-  --bs-primary-rgb: 41, 197, 207;
+  --bs-primary-rgb: 24, 122, 130;
 }
 
-.bft-size-sm {
-  font-size: 36px;
+.font-size-sm {
+  font-size: clamp(20px, 6vmin, 36px);
 }
 
-.bft-size-lg {
-  font-size: 120px;
+.font-size-lg {
+  font-size: clamp(64px, 22vmin, 160px);
+  line-height: 1;
 }
 
 .z-index-999 {
   z-index: 999;
 }
 
+.dvh-100 {
+  min-height: 100dvh;
+}
+
+.fab-safe {
+  bottom: max(1rem, env(safe-area-inset-bottom));
+  right: max(1rem, env(safe-area-inset-right));
+}
+
 .map {
-  width: 100px;
-  height: 100px;
+  width: min(28vw, 100px);
+  height: min(28vw, 100px);
   border-radius: 12px;
   background-color: #ccc;
 }
 
 #mapDetailsContainer {
-  height: 300px;
+  min-height: 220px;
+  height: 40vh;
+  max-height: 360px;
+  overflow: hidden;
   background-color: #ccc;
 }
 
 .btn-primary {
   --bs-btn-color: #fff;
-  --bs-btn-bg: #29c5cf;
-  --bs-btn-border-color: #29c5cf;
+  --bs-btn-bg: #187a82;
+  --bs-btn-border-color: #187a82;
   --bs-btn-hover-color: #fff;
-  --bs-btn-hover-bg: #20858c;
-  --bs-btn-hover-border-color: #20858c;
-  --bs-btn-focus-shadow-rgb: 49, 132, 253;
+  --bs-btn-hover-bg: #115d63;
+  --bs-btn-hover-border-color: #115d63;
+  --bs-btn-focus-shadow-rgb: 24, 122, 130;
   --bs-btn-active-color: #fff;
-  --bs-btn-active-bg: #20858c;
-  --bs-btn-active-border-color: #20858c;
+  --bs-btn-active-bg: #115d63;
+  --bs-btn-active-border-color: #115d63;
   --bs-btn-active-shadow: inset 0 3px 5px rgba(0, 0, 0, 0.125);
   --bs-btn-disabled-color: #fff;
-  --bs-btn-disabled-bg: #29c5cf;
-  --bs-btn-disabled-border-color: #29c5cf;
+  --bs-btn-disabled-bg: #187a82;
+  --bs-btn-disabled-border-color: #187a82;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  * {
+    animation-duration: 0.01ms !important;
+    transition-duration: 0.01ms !important;
+  }
 }

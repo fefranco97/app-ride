@@ -1,20 +1,51 @@
 const millisecondsInAMinute = 60000
 const kilometersPerHour = 3.6
 const earthRadiusInKilometers = 6371
+const GEO_CACHE_PREFIX = 'geo:'
+const GEO_FETCH_TIMEOUT_MS = 5000
 
 async function fetchLocationData(latitude, longitude) {
+  const cacheKey = `${GEO_CACHE_PREFIX}${Number(latitude).toFixed(2)},${Number(longitude).toFixed(2)}`
+
   try {
-    const url = `https://api.bigdatacloud.net/data/reverse-geocode-client?latitude=${latitude}&=longitude=${longitude}localityLanguage=en`
-    const response = await fetch(url)
+    const cached = sessionStorage.getItem(cacheKey)
+    if (cached) {
+      try {
+        return JSON.parse(cached)
+      } catch (_) {
+        sessionStorage.removeItem(cacheKey)
+      }
+    }
+  } catch (_) {
+    // sessionStorage may be unavailable; ignore and continue
+  }
+
+  const controller = new AbortController()
+  const timeoutId = setTimeout(() => controller.abort(), GEO_FETCH_TIMEOUT_MS)
+
+  try {
+    const params = new URLSearchParams({ latitude, longitude, localityLanguage: 'en' })
+    const url = `https://api.bigdatacloud.net/data/reverse-geocode-client?${params}`
+    const response = await fetch(url, { signal: controller.signal })
 
     if (!response.ok) {
       throw new Error(`API request failed with status: ${response.status}`)
     }
 
-    return await response.json()
+    const data = await response.json()
+
+    try {
+      sessionStorage.setItem(cacheKey, JSON.stringify(data))
+    } catch (_) {
+      // ignore quota / unavailable errors
+    }
+
+    return data
   } catch (error) {
     console.error('Error fetching location data:', error)
     return { city: 'Location Fetch Error', countryCode: '' }
+  } finally {
+    clearTimeout(timeoutId)
   }
 }
 
@@ -22,7 +53,7 @@ function getMaxSpeed(positions) {
   let maxSpeed = 0
 
   positions.forEach((position) => {
-    if (position.speed > maxSpeed && position.speed !== null) {
+    if (position.speed != null && position.speed > maxSpeed) {
       maxSpeed = position.speed
     }
   })
@@ -31,13 +62,14 @@ function getMaxSpeed(positions) {
 }
 
 function getRideDurationInMinutes(startTime, stopTime) {
-  const interval = (stopTime - startTime) / 1000
+  if (stopTime == null) return '--:--:--'
 
-  const seconds = Math.trunc(interval % 60)
-  const minutes = Math.trunc(interval / 60)
-  const hour = Math.trunc(minutes / 60)
+  const totalSeconds = Math.trunc((stopTime - startTime) / 1000)
+  const seconds = totalSeconds % 60
+  const minutes = Math.trunc(totalSeconds / 60) % 60
+  const hours = Math.trunc(totalSeconds / 3600)
 
-  return `${formatDuration(hour, 2)}:${formatDuration(minutes, 2)}:${formatDuration(seconds, 2)}`
+  return `${formatDuration(hours, 2)}:${formatDuration(minutes, 2)}:${formatDuration(seconds, 2)}`
 }
 
 function formatDuration(number, digits) {
@@ -98,10 +130,12 @@ function radians(degrees) {
   return (degrees * Math.PI) / 180
 }
 
-function createMapImage(ride, mapId, isControllable, enablePolyline, enableMarker) {
+function createMapImage(ride, mapId, { controllable = false, polyline = false, marker = false } = {}) {
   const startPosition = ride.data[0]
+  if (!startPosition) return
+
   let options = null
-  if (!isControllable) {
+  if (!controllable) {
     options = {
       attributionControl: false,
       zoomControl: false,
@@ -120,20 +154,20 @@ function createMapImage(ride, mapId, isControllable, enablePolyline, enableMarke
       '&copy; <a href="https://www.openstreetmap.org/copyright">OpenStreetMap</a> contributors',
   }).addTo(map)
 
-  if (enablePolyline) {
+  if (polyline) {
     const positionsArray = ride.data.map((position) => {
       return [position.latitude, position.longitude]
     })
 
-    const polyline = L.polyline(positionsArray, {
+    const polylineLayer = L.polyline(positionsArray, {
       color: '#29c5cf',
       weight: 3,
     }).addTo(map)
 
-    map.fitBounds(polyline.getBounds())
+    map.fitBounds(polylineLayer.getBounds())
   }
 
-  if (enableMarker) {
+  if (marker) {
     L.marker([startPosition.latitude, startPosition.longitude]).addTo(map)
   }
 }

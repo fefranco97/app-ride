@@ -3,16 +3,33 @@ const rideRecords = getAllRidesRecords()
 
 processRideRecords(rideRecords)
 
-function processRideRecords(rideRecords) {
-  rideRecords.forEach(async ([id, value]) => {
-    const ride = JSON.parse(value)
-    ride.id = id
-    const rideElement = await createRideElement(ride)
+async function processRideRecords(rideRecords) {
+  const elements = await Promise.all(
+    rideRecords.map(async ({ id, ride }) => {
+      try {
+        ride.id = id
+        const rideElement = await createRideElement(ride)
+        return { ride, rideElement }
+      } catch (error) {
+        console.error(`Failed to render ride "${id}":`, error)
+        return null
+      }
+    })
+  )
 
+  for (const entry of elements) {
+    if (!entry) continue
+    const { ride, rideElement } = entry
     rideListContainer.appendChild(rideElement)
     const mapId = `map-${ride.id}`
-    createMapImage(ride, mapId, false, false, true)
-  })
+    if (ride.data && ride.data.length > 0) {
+      try {
+        createMapImage(ride, mapId, { controllable: false, polyline: false, marker: true })
+      } catch (error) {
+        console.error(`Failed to render map for ride "${ride.id}":`, error)
+      }
+    }
+  }
 }
 
 async function createRideElement(ride) {
@@ -29,40 +46,7 @@ async function createRideElement(ride) {
   mapElement.classList.add('map')
   mapElement.id = `map-${ride.id}`
 
-  const dataElement = document.createElement('div')
-  dataElement.className = 'd-flex flex-column flex-fill'
-
-  const startPosition = ride.data[0]
-  const startLocationData = await fetchLocationData(startPosition.latitude, startPosition.longitude)
-
-  const cityDiv = document.createElement('div')
-  cityDiv.innerText = `${startLocationData.city || 'Unknown City'} - ${
-    startLocationData.countryCode || 'Unknown Country'
-  }`
-  cityDiv.className = 'text-primary mb-2'
-
-  const maxSpeedDiv = document.createElement('div')
-  maxSpeedDiv.innerText = `Max Speed: ${getMaxSpeed(ride.data)} km/h`
-  maxSpeedDiv.className = 'h5'
-
-  const durationDiv = document.createElement('div')
-  durationDiv.innerText = `Total duration: ${getRideDurationInMinutes(
-    ride.startTime,
-    ride.stopTime
-  )}`
-
-  const distanceDiv = document.createElement('div')
-  distanceDiv.innerText = `Total distance: ${getDistanceInKilometers(ride.data)} km`
-
-  const startDateDiv = document.createElement('div')
-  startDateDiv.innerText = getStartDate(ride.startTime)
-  startDateDiv.className = 'text-secondary mt-2'
-
-  dataElement.appendChild(cityDiv)
-  dataElement.appendChild(maxSpeedDiv)
-  dataElement.appendChild(distanceDiv)
-  dataElement.appendChild(durationDiv)
-  dataElement.appendChild(startDateDiv)
+  const dataElement = await createRideStatsElement(ride)
 
   itemElement.appendChild(mapElement)
   itemElement.appendChild(dataElement)
